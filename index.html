@@ -1791,9 +1791,9 @@
     var directMentions = mentions.filter(function(id){ return id !== 'debate' && id !== 'all'; });
     // 우선순위: @토론 > @all > 특정 비서 지목 > 토론 모드 > 앞 토론에 대한 반론 > 총괄
     var continuation = !directMentions.length && mentions.indexOf('all') < 0 &&
-      !!state.debates[channel] && isDebateFollowUp(cleanText, state.debates[channel]);
+      !!state.debates[channel] && !isNoiseLine(cleanText) && isDebateFollowUp(cleanText, state.debates[channel]);
     var wantsDebate = mentions.indexOf('debate') >= 0 || continuation ||
-      (state.settings.debate && mentions.indexOf('all') < 0 && !directMentions.length);
+      (state.settings.debate && mentions.indexOf('all') < 0 && !directMentions.length && !isNoiseLine(cleanText));
     if(wantsDebate){
       startDebate(channel, cleanText || '지금 안건');
       return;
