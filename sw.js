@@ -1,7 +1,8 @@
 /* 형근님 비서실 — Service Worker
    네트워크 우선 + 오프라인 캐시 폴백 (Android Chrome '앱 설치' 조건 충족용)
-   v8: 4명 비서를 분야별 실전 전문가 버전으로 개편(직함·전문 프롬프트·답변 규칙) */
-const CACHE = 'secretary-office-v8';
+   v8: 4명 비서를 분야별 실전 전문가 버전으로 개편(직함·전문 프롬프트·답변 규칙)
+   v9: 5인 릴레이 토론 모드(@토론) · 비트겟 봇 v18 주제 버튼 · 라운드 배지 */
+const CACHE = 'secretary-office-v9';
 const ASSETS = [
   './',
   './index.html',
