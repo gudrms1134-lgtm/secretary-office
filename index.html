@@ -487,6 +487,47 @@
     overflow:hidden;text-overflow:ellipsis;min-width:0;
   }
 
+  /* ---------- v9: 릴레이 토론 · 빠른 주제 · 버전 배지 ---------- */
+  .ver-badge{
+    display:inline-flex;align-items:center;gap:3px;
+    padding:3px 8px;border-radius:999px;
+    background:#EFE4D2;border:1px solid #E2D2B8;
+    font-size:10px;font-weight:800;color:#8A6A44;letter-spacing:.2px;
+  }
+  .debate-row{gap:6px}
+  .debate-toggle{
+    background:#F3EFF8;border-color:#E0D6EC;color:#6C5A86;
+    padding:5px 10px;font-size:11px;
+  }
+  .debate-toggle:hover{background:#EBE4F4}
+  .debate-toggle.is-on{
+    background:linear-gradient(180deg,#7A55B5,#5F3F97);
+    border-color:#573A8B;color:#fff;
+    box-shadow:0 3px 9px rgba(95,63,151,.25);
+  }
+  .topic-btn{
+    background:#F6F1E6;border-color:#E3D6BF;color:#7C6647;
+    padding:5px 10px;font-size:11px;
+  }
+  .topic-btn:hover{background:#F0E8D8}
+  .debate-hint{
+    font-size:9.5px;font-weight:700;color:#AD9C86;
+    letter-spacing:-.1px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;min-width:0;
+  }
+  /* 말풍선 라운드 배지 */
+  .msg-head .dbg{
+    display:inline-flex;align-items:center;gap:3px;
+    padding:1px 7px;border-radius:999px;
+    background:#F1E8F9;border:1px solid #DFD2EE;color:#6B4E95;
+    font-size:9.5px;font-weight:800;letter-spacing:-.1px;
+  }
+  /* 토론 라운드 구분선 */
+  .sys-note.debate span{
+    background:linear-gradient(180deg,#F8F3FC,#F2EBF9);
+    border:1px solid #E3D7F0;color:#6B4E95;font-weight:800;
+  }
+
   .input-row{display:flex;align-items:flex-end;gap:8px;margin-top:2px}
   .input-shell{
     flex:1 1 auto;min-width:0;
@@ -812,6 +853,7 @@
     .chip.mention{padding:5px 8px}
     .brand h1{font-size:18px}
     .crown{width:42px;height:42px;flex-basis:42px;font-size:20px}
+    .debate-hint{display:none}
   }
 
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -831,6 +873,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <span class="ver-badge" id="verBadge" title="앱 버전 · v9 릴레이 토론 모드">v9</span>
       <span class="live" id="liveBadge" title="연결 상태"><span class="dot"></span>실시간 연결</span>
       <button class="icon-btn" id="btnSettings" aria-label="API 설정" title="API 설정">⚙️</button>
     </div>
@@ -888,15 +931,17 @@
               <span class="row-label">멘션</span>
               <div class="chips" id="mentionChips"></div>
             </div>
-            <div class="chip-row web-row">
-              <span class="row-label">검색</span>
+            <div class="chip-row web-row debate-row">
+              <span class="row-label">도구</span>
               <button type="button" class="chip web-toggle" id="webSearchChip" aria-pressed="false" title="OpenRouter 실시간 웹 검색 플러그인. 켜면 답변에 최신 검색 결과·출처가 붙습니다(회당 약 $0.02).">🌐 웹검색 OFF</button>
-              <span class="web-cost" id="webCostHint">ON 시 회당 ≈$0.02</span>
+              <button type="button" class="chip debate-toggle" id="debateChip" aria-pressed="false" title="켜면 대장님 말씀마다 챗GPT → 제미나이 → 클로드가 앞사람 말을 받아 반박·보완하며 릴레이 토론하고, 빵근비서가 합의안으로 정리합니다. (@토론 으로도 실행)">🗣️ 릴레이 토론 OFF</button>
+              <button type="button" class="chip topic-btn" id="topicBitget" title="비트겟 봇 v18 구조 요약을 토론 주제로 넣습니다.">📈 비트겟 봇 토론</button>
+              <span class="web-cost" id="webCostHint">웹검색 ON 시 ≈$0.02/회</span>
             </div>
             <div class="input-row">
               <div class="input-shell">
                 <label class="sr-only" for="msgInput">메시지</label>
-                <textarea id="msgInput" rows="1" placeholder="지시를 입력하세요. @멘션하면 그 비서가 먼저 답합니다."></textarea>
+                <textarea id="msgInput" rows="1" placeholder="지시를 입력하세요. @멘션하면 그 비서가 먼저 답합니다. (@토론 = 4인 릴레이 토론)"></textarea>
               </div>
               <button class="send-btn" id="btnSend" aria-label="전송">
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.6 20.4l17.2-7.6a.9.9 0 000-1.6L3.6 3.6a.9.9 0 00-1.3 1l1.2 6.2 9.3 1.2-9.3 1.2-1.2 6.2a.9.9 0 001.3 1z" fill="currentColor"/></svg>
@@ -1061,6 +1106,7 @@
      기본 데이터
      ============================================================ */
   var STORE_KEY = 'secretaryOffice.v1';
+  var APP_VERSION = 'v9';   // v9 — 5인 릴레이 토론 모드 + 비트겟 봇 스터디 브리핑
 
   var BOSS = { id:'boss', name:'형근', label:'형근 (대장님)', icon:'👑', role:'대장님', avClass:'boss' };
 
@@ -1145,7 +1191,8 @@
     mode:'auto',
     keys:{ openrouter:'', openai:'', gemini:'' },
     models:{ bbang:'', chatgpt:'', gemini:'', claude:'' },
-    webSearch:false   // OpenRouter 실시간 웹 검색 플러그인 (plugins:[{id:'web'}]) 사용 여부
+    webSearch:false,  // OpenRouter 실시간 웹 검색 플러그인 (plugins:[{id:'web'}]) 사용 여부
+    debate:false      // v9: 릴레이 합동 토론 모드 (켜두면 발화마다 3인 토론 + 빵근 정리)
   };
 
   /* ============================================================
@@ -1157,6 +1204,7 @@
     chats:{ '대회의실':[], '지휘실':[], '라운지':[] },
     tasks:[],
     notes:[],
+    debates:{},        // v9: 채널별 마지막 토론 { round, topic, statements[] } — 다음 라운드가 앞 토론을 이어받는다
     settings: clone(DEFAULT_SETTINGS),
     stats:{},
     unread:0,
@@ -1193,6 +1241,7 @@
           chats: state.chats,
           tasks: state.tasks,
           notes: state.notes,
+          debates: state.debates,
           settings: state.settings,
           stats: state.stats,
           seeded: state.seeded,
@@ -1216,11 +1265,13 @@
       }
       if(Array.isArray(d.tasks)) state.tasks = d.tasks;
       if(Array.isArray(d.notes)) state.notes = d.notes;
+      if(d.debates && typeof d.debates === 'object') state.debates = d.debates;
       if(d.settings){
         state.settings.mode = d.settings.mode || 'auto';
         state.settings.keys = Object.assign({ openrouter:'', openai:'', gemini:'' }, d.settings.keys||{});
         state.settings.models = Object.assign({ bbang:'', chatgpt:'', gemini:'', claude:'' }, d.settings.models||{});
         state.settings.webSearch = !!d.settings.webSearch;
+        state.settings.debate = !!d.settings.debate;
       }
       if(d.stats && typeof d.stats === 'object') state.stats = d.stats;
       if(typeof d.sender === 'string' && (d.sender === 'boss' || AGENT_MAP[d.sender])) state.sender = d.sender;
@@ -1462,7 +1513,7 @@
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     var meta = CHANNEL_META[state.channel];
-    $('#channelMeta').textContent = meta.icon + ' ' + state.channel + ' · ON ' + (AGENTS.length+1) + '명';
+    $('#channelMeta').textContent = meta.icon + ' ' + state.channel + ' · ON ' + (AGENTS.length+1) + '명' + (state.settings.debate ? ' · 🗣️ 토론 ON' : '');
     var chip = $('#modeChip');
     var apiN = apiCount();
     if(apiN > 0){
@@ -1488,9 +1539,9 @@
 
   function renderMentionChips(){
     var el = $('#mentionChips');
-    var items = ['@all'].concat(AGENTS.map(function(a){ return a.mention; }));
+    var items = ['@all', '@토론'].concat(AGENTS.map(function(a){ return a.mention; }));
     el.innerHTML = items.map(function(m){
-      return '<button class="chip mention" data-mention="'+esc(m)+'">'+esc(m)+'</button>';
+      return '<button class="chip mention'+(m==='@토론'?' debate':'')+'" data-mention="'+esc(m)+'"'+(m==='@토론'?' title="4인 릴레이 토론을 시작합니다."':'')+'>'+esc(m)+'</button>';
     }).join('');
   }
 
@@ -1508,7 +1559,7 @@
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.innerHTML = '🌐 웹검색 ' + (on ? 'ON' : 'OFF');
     var hint = $('#webCostHint');
-    if(hint) hint.textContent = on ? '회당 ≈$0.02 · @all 4명이면 4배' : 'ON 시 회당 ≈$0.02';
+    if(hint) hint.textContent = on ? '웹검색 ON · ≈$0.02/회 (@all 4배)' : '웹검색 ON 시 ≈$0.02/회';
   }
   function toggleWebSearch(){
     if(!state.settings.webSearch && !webSearchAvailable()){
@@ -1522,6 +1573,33 @@
       toast('실시간 웹검색 ON — OpenRouter 답변에 최신 검색 결과·출처를 붙입니다. (회당 약 $0.02 · @all이면 4배)');
     }else{
       toast('웹검색 OFF — 검색 없이 저장된 대화·기억으로만 답합니다.');
+    }
+  }
+
+  /* ---------- v9: 릴레이 토론 토글 · 빠른 주제 ----------
+     켜두면 대장님 발화마다 챗GPT → 제미나이 → 클로드가 서로 받아 말하고 빵근이 정리한다.
+     "@토론 [주제]" 로 토글 없이도 바로 시작할 수 있다. */
+  var TOPIC_PRESETS = {
+    bitget: '@토론 비트겟 봇 v18 구조 점검 — 지금 봇 구조: ① 장투(스윙) 전용 슬롯 1개(4H·일봉 EMA20/50 정배열 + 4H ADX 20 이상 + 20봉 돌파·눌림 확인, 레버리지 2~3배 고정, 4H EMA50 이탈에서만 청산) ② 급등·상장빔 2단 익절(5분봉 기준 +7%에서 SL +2.5% 잠금 → 5분봉 EMA9 이탈 종가 청산 → +15%부터 고점 -3% 추적) ③ 균등 분할(equal_split) 증거금 방식 ④ 단타·추세 슬롯과 분리 계산 ⑤ 숏 필터 완화(relaxed 기본) ⑥ 건당 손실 캡·동일방향 6개 제한. 이 구조에서 1) 수익이 새는 구멍 2) v19 우선순위 3) 실계좌에서 당장 바꿀 설정 하나를 각자 각도로 토론해줘.'
+  };
+
+  function renderDebateChip(){
+    var b = $('#debateChip');
+    if(!b) return;
+    var on = !!state.settings.debate;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.innerHTML = '🗣️ 릴레이 토론 ' + (on ? 'ON' : 'OFF');
+  }
+  function toggleDebate(){
+    state.settings.debate = !state.settings.debate;
+    renderDebateChip();
+    renderChannelBar();
+    save();
+    if(state.settings.debate){
+      toast('릴레이 토론 ON — 말씀마다 챗GPT → 제미나이 → 클로드가 서로 반박·보완하고 빵근비서가 합의안으로 정리합니다. (1회 4응답)');
+    }else{
+      toast('릴레이 토론 OFF — 일반 응답으로 돌아갑니다.');
     }
   }
 
@@ -1541,7 +1619,7 @@
           lastDay = day;
         }
         if(m.kind === 'sys'){
-          html += '<div class="sys-note"><span>'+esc(m.text)+'</span></div>';
+          html += '<div class="sys-note'+(m.debateRound?' debate':'')+'"><span>'+esc(m.text)+'</span></div>';
           return;
         }
         html += messageHtml(m);
@@ -1570,6 +1648,7 @@
       '<div class="msg-body">' +
         '<div class="msg-head"><span class="nm">'+esc(name)+'</span>' +
           '<span class="rl">'+esc(role)+'</span>' +
+          (m.debate ? '<span class="dbg">🗣️ R'+esc(m.debate.round||1)+(m.debate.phase==='summary'?' 정리':' 의견')+'</span>' : '') +
           '<span class="tm">'+esc(fmtClock(m.ts))+'</span>' +
           '<button class="copy-btn" type="button" data-copy-msg="'+esc(m.id)+'" title="이 말 복사" aria-label="이 말 복사">📋</button>' +
         '</div>' +
@@ -1614,8 +1693,8 @@
   }
 
   function linkify(escaped){
-    // 멘션 강조 (@all, @빵근비서 ...)
-    return escaped.replace(/(@(?:all|빵근비서|챗GPT|제미나이|클로드))/g, '<span class="mention">$1</span>');
+    // 멘션 강조 (@all, @토론, @빵근비서 ...)
+    return escaped.replace(/(@(?:all|토론|빵근비서|챗GPT|제미나이|클로드))/g, '<span class="mention">$1</span>');
   }
 
   /* 말풍선 하단 출처 — OpenRouter web 플러그인의 annotations(최대 3개) */
@@ -1675,6 +1754,7 @@
 
   function currentMentions(text){
     var found = [];
+    if(/@\s*토론/.test(text)) found.push('debate');
     if(/@all\b/i.test(text) || /@all(?![가-힣])/.test(text)) found.push('all');
     AGENTS.forEach(function(a){
       var raw = a.mention; // @빵근비서
@@ -1707,16 +1787,28 @@
     if(sender !== 'boss') return; // 대장님 발화만 비서 응답 트리거
 
     var mentions = currentMentions(text);
+    var cleanText = text.replace(/@\s*토론/g, ' ').replace(/\s+/g, ' ').trim();
+    var directMentions = mentions.filter(function(id){ return id !== 'debate' && id !== 'all'; });
+    // 우선순위: @토론 > @all > 특정 비서 지목 > 토론 모드 > 앞 토론에 대한 반론 > 총괄
+    var continuation = !directMentions.length && mentions.indexOf('all') < 0 &&
+      !!state.debates[channel] && isDebateFollowUp(cleanText, state.debates[channel]);
+    var wantsDebate = mentions.indexOf('debate') >= 0 || continuation ||
+      (state.settings.debate && mentions.indexOf('all') < 0 && !directMentions.length);
+    if(wantsDebate){
+      startDebate(channel, cleanText || '지금 안건');
+      return;
+    }
+
     var targets = [];
     if(mentions.indexOf('all') >= 0){
       targets = AGENTS.map(function(a){ return a.id; });
-    }else if(mentions.length){
-      targets = mentions.filter(function(id){ return !!AGENT_MAP[id]; });
+    }else if(directMentions.length){
+      targets = directMentions;
     }else{
       targets = ['bbang']; // 총괄 1차 수신
     }
 
-    if(!isInstruction(text) && !mentions.length && text.length < 12){
+    if(!isInstruction(text) && !directMentions.length && mentions.indexOf('all') < 0 && text.length < 12){
       // 짧은 인사·잡담은 총괄이 짧게 받는다 (규칙 문구는 지시/멘션에만)
       respond(channel, targets, text, { casual:true });
       return;
@@ -1742,6 +1834,15 @@
       var route = resolveRoute(agent);
       var result = null;
       var turnOpts = Object.assign({}, opts, { turnIndex:i, turnCount:targetIds.length });
+      if(opts.debate){
+        turnOpts.debate = {
+          round: opts.debate.round,
+          topic: opts.debate.topic,
+          userText: opts.debate.userText,
+          phase: (id === 'bbang' ? 'summary' : 'opinion'),
+          prior: (opts.debate.statements || []).slice(-5)
+        };
+      }
       if(route.mode === 'demo'){
         await sleep(420 + Math.random()*520);
         result = { text: demoReply(agent, userText, turnOpts, history, channel), source:'demo', model:'데모 응답' };
@@ -1791,9 +1892,13 @@
         source: result.source,
         model: result.model,
         annotations: result.annotations || [],
-        web: !!result.webUsed
+        web: !!result.webUsed,
+        debate: turnOpts.debate ? { round: turnOpts.debate.round, phase: turnOpts.debate.phase } : null
       };
       pushMessage(channel, reply);
+      if(opts.debate && opts.debate.statements){
+        opts.debate.statements.push({ id:id, name:agent.short, text:result.text });
+      }
       state.stats[id] = { last: reply.ts, count: ((state.stats[id] && state.stats[id].count) || 0) + 1, source: result.source, model: result.model, error: result.error || '' };
 
       if(view !== 'room' || channel !== state.channel){
@@ -1806,6 +1911,69 @@
       save();
       await sleep(260);
     }
+  }
+
+  /* ============================================================
+     v9 — 릴레이 합동 토론
+     챗GPT → 제미나이 → 클로드가 앞사람 발언을 받아 반박·동의·보완하고,
+     마지막에 빵근비서가 대장님 질문과 세 의견을 합쳐 합의안·주의·실행 액션으로 접는다.
+     ============================================================ */
+  var DEBATE_ORDER = ['chatgpt','gemini','claude'];
+  var debateRunning = {};   // channel -> true (토론 진행 중)
+  var debateQueue = {};     // channel -> 다음 라운드로 이어 붙일 대장님 반론
+  var RE_DEBATE_FOLLOW = /^(아니|그건|그거|그게|그렇게|그럼|그러면|근데|그런데|왜|반대|다시|아까|방금|그 말|그 의견|다른|보완|그쪽|좀 더|더 |그게 ?아니|그건 ?아니)/;
+
+  /* 짧은 반론·앞 토론을 가리키는 말이면 새 주제가 아니라 다음 라운드로 본다 */
+  function isDebateFollowUp(text, prev){
+    if(!prev || !prev.round) return false;
+    var t = String(text||'').trim();
+    if(!t) return true;
+    if(RE_DEBATE_FOLLOW.test(t)) return true;
+    if(t.length <= 12 && isNoiseLine(t)) return true;   // "음", "다시", "그렇게" 류
+    return false;
+  }
+
+  function startDebate(channel, text){
+    if(debateRunning[channel]){
+      debateQueue[channel] = text;
+      toast('지금 토론 중입니다 — 이 말씀은 다음 라운드로 이어 붙이겠습니다.');
+      return;
+    }
+    runRelayDebate(channel, text);
+  }
+
+  async function runRelayDebate(channel, text){
+    var prev = state.debates[channel];
+    var follow = isDebateFollowUp(text, prev);
+    var round = follow ? (prev.round + 1) : 1;
+    var topic = follow ? (prev.topic || shortTopic(text) || text) : (shortTopic(text) || text);
+    var prior = follow ? (prev.statements || []).slice(-4) : [];
+
+    debateRunning[channel] = true;
+    var debate = { round: round, topic: topic, userText: text, prior: prior, statements: prior.slice() };
+
+    pushMessage(channel, {
+      id: uid(), kind:'sys', from:'system', ts: Date.now(), debateRound: round,
+      text: '🗣️ 릴레이 토론 R' + round + ' — ' + ctxClip(topic, 64) +
+            (follow ? ' · 대장님 반론 “' + ctxClip(text, 34) + '”부터 이어서' : '')
+    });
+    if(channel === state.channel) renderChat();
+    save();
+    await sleep(220);
+
+    for(var i=0;i<DEBATE_ORDER.length;i++){
+      await respond(channel, [DEBATE_ORDER[i]], follow ? text : topic, { debate: debate });
+    }
+    // 마무리 정리 — ㅂ 빵근비서
+    await respond(channel, ['bbang'], follow ? text : topic, { debate: debate });
+
+    state.debates[channel] = { round: round, topic: topic, statements: debate.statements.slice(-4), ts: Date.now() };
+    debateRunning[channel] = false;
+    save();
+    renderChannelBar();
+
+    var q = debateQueue[channel];
+    if(q){ delete debateQueue[channel]; await sleep(650); runRelayDebate(channel, q); }
   }
 
   /* ============================================================
@@ -1911,13 +2079,34 @@
     ].join('\n\n');
   }
 
-  function systemPrompt(agent, channel, webOn){
+  /* v9 — 릴레이 토론 지시문. 앞선 발언을 실제로 물려주고, 단계별 역할을 분명히 한다. */
+  function debateRules(d){
+    var prior = (d.prior || []).filter(function(s){ return s && s.text; }).slice(-5);
+    var lines = prior.map(function(s){
+      return '· ' + (s.name || displayName(s.id)) + ': ' + ctxClip(s.text, 420);
+    }).join('\n');
+    var head = '\n\n[릴레이 합동 토론 — R' + d.round + ' · ' + (d.phase === 'summary' ? '마무리 정리' : '의견 제시') + ']\n' +
+      '· 대장님 말씀: ' + ctxClip(d.userText, 500) + '\n' +
+      '· 토론 주제: ' + ctxClip(d.topic, 240) + '\n';
+    if(d.phase === 'summary'){
+      return head +
+        (lines ? '· 이번 라운드 앞선 발언:\n' + lines + '\n' : '· 앞선 발언 없음(단독 정리).\n') +
+        '· 너는 실무 총괄 PM으로서 토론을 접는다. ① 최종 합의안 ② 주의할 점(리스크·검증 필요) ③ 실행 액션(누가·무엇을·언제) 세 덩어리로 한 번에 정리한다. ' +
+        '새 주장을 만들지 말고, 의견이 갈린 지점은 "합의/보류"로 표시한다. 맨 끝에 대장님이 피클에 복사할 [최종 액션] 2~3줄을 붙인다. 6~9줄.\n';
+    }
+    return head +
+      (lines ? '· 앞서 발언한 비서(이 사람들 말을 반드시 받아서 답한다):\n' + lines + '\n' : '· 네가 이번 라운드 첫 발언자다.\n') +
+      '· 규칙: 앞 발언 중 하나를 짧게 인용해 "동의/반박/보완" 중 무엇인지 밝히고, 내 전문 각도(챗GPT=비용·숫자 / 제미나이=조건·함정 / 클로드=약관·초안)로 3~5줄만 보탠다. ' +
+      '앞사람 말을 되풀이하지 말고, 결론이 갈리면 내 판단을 분명히 말한다. 마지막 줄은 다음 발언자에게 넘기는 짧은 질문 하나. 확인 안 된 숫자는 가정이라고 밝힌다.\n';
+  }
+
+  function systemPrompt(agent, channel, webOn, debate){
     return '너는 "형근님 비서실"에서 김형근님(호칭: 대장님)을 보좌하는 ' + agent.role + ' "' + agent.name + '"다.\n' +
       '담당·성격: ' + agent.persona + '\n' +
       (agent.expert ? '전문 방식(이 각도로만 답한다): ' + agent.expert + '\n' : '') +
       '말투: 한국어 존댓말(합니다체). 반말·번역투·과장 금지.\n\n' +
       '[답변 원칙 — 반드시 지킨다]\n' + REPLY_RULES +
-      bossRules(webOn) + (webOn ? WEB_SEARCH_RULES : '') + '\n\n' +
+      bossRules(webOn) + (webOn ? WEB_SEARCH_RULES : '') + (debate ? debateRules(debate) : '') + '\n\n' +
       '[지금 상황]\n' + buildContextBlock(channel);
   }
 
@@ -2040,7 +2229,7 @@
         headers['X-Title'] = 'Hyeonggeun Secretary Office';
       }
       var useWeb = webOn && route.mode === 'openrouter';   // 웹 플러그인은 OpenRouter 전용
-      var messages = [{ role:'system', content: systemPrompt(agent, channel, useWeb) }].concat(buildHistoryForMessages(history, agent.id, userText));
+      var messages = [{ role:'system', content: systemPrompt(agent, channel, useWeb, opts.debate) }].concat(buildHistoryForMessages(history, agent.id, userText));
       return await callOpenaiCompatible(route, url, headers, messages, 45000, { webSearch:useWeb });
     }
 
@@ -2055,7 +2244,7 @@
         }
       });
       var body2 = {
-        system_instruction: { parts: [{ text: systemPrompt(agent, channel, false) }] },
+        system_instruction: { parts: [{ text: systemPrompt(agent, channel, false, opts.debate) }] },
         contents: contents,
         generationConfig: { temperature: 0.7, maxOutputTokens: 800 }
       };
@@ -2607,6 +2796,7 @@
     opts = opts || {};
     channel = channel || state.channel;
     var raw = String(text==null?'':text).trim();
+    if(opts.debate) return demoDebateReply(agent, raw, opts.debate);   // v9 릴레이 토론
     var ctx = analyzeContext(history, agent.id, raw);
     var intent = detectIntent(raw, ctx, opts);
     if(opts.casual && intent === 'talk') intent = 'greet';
@@ -2623,6 +2813,181 @@
     else if(intent === 'ask') body = replyAsk(agent, ctx, raw, channel);
     else body = replyTalk(agent, ctx, raw, channel);
     return pre + body;
+  }
+
+  /* ============================================================
+     v9 — 데모 릴레이 토론 엔진
+     앞 발언을 실제로 인용해 동의·반박·보완하고, 빵근이 합의안으로 접는다.
+     ============================================================ */
+  function debateAngle(t){
+    var s = String(t||'');
+    if(/(비트겟|봇|매매|코인|선물|수익|손절|익절|배율|포지션|레버리지)/.test(s)) return 'trade';
+    if(/(이모티콘|OGQ|카카오|판매|입점|가격|비용|구독|적립|포인트|리뷰|체험단|수수료)/i.test(s)) return 'money';
+    if(/(약관|환불|민원|보훈|산재|신청|서류|계약|보험|등급|접수)/.test(s)) return 'doc';
+    return 'general';
+  }
+  function debateQuote(s){
+    var lines = String(s||'').split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+    var bullets = lines.filter(function(l){ return /^·/.test(l) && !/말\s*"/.test(l); });
+    var anyBullet = lines.filter(function(l){ return /^·/.test(l); });
+    var pick = (bullets[0] || anyBullet[0] || lines[1] || lines[0] || '');
+    return clip(pick.replace(/^[·\-\s]+/,'').replace(/["“”]/g, ''), 46);
+  }
+  function fillDebateTpl(line, vars){
+    return String(line)
+      .replace(/\{topic\}/g, vars.topic)
+      .replace(/\{lastName\}/g, vars.lastName)
+      .replace(/\{lastQ\}/g, vars.lastQ);
+  }
+
+  /* 전문 각도별 의견 — [결론, [앞말 인용, 단독일 때], 근거, 다음 발언자에게] */
+  var DEMO_DEBATE_OPINION = {
+    chatgpt: {
+      trade: [
+        '결론: 봇은 "크게 한 방"보다 "손실 작게 여러 번"이 남습니다. 지금 구조(익절 2단·SL 고정)는 방향이 맞습니다.',
+        ['· {lastName} 말 "{lastQ}" — 방향은 맞습니다. 다만 판단 기준은 기분이 아니라 기대값입니다.',
+         '· 판단 기준은 기분이 아니라 기대값입니다. 식부터 세우면 "얼마부터 이득인지"가 바로 나옵니다.'],
+        '· 기대값 = 승률×평균 익절 − (1−승률)×평균 손절. 승률 37%라면 손익비 1.7 이상이어야 본전입니다. 그 아래면 익절을 키우기보다 손절 폭·진입 횟수를 줄이는 쪽이 먼저입니다.',
+        '👉 제미나이 — 어디서 손실이 새는지 구조로 봐 주십시오.'
+      ],
+      money: [
+        '결론: "{topic}" — 한 번에 크게 거는 쪽보다 고정비 0으로 나눠 거는 쪽이 낫습니다.',
+        ['· {lastName} 말 "{lastQ}" — 방향은 맞습니다. 다만 거기엔 ① 1회 총액 ② 개당 단가 ③ 수수료·세금 ④ 소요 시간 네 칸이 다 들어가야 합니다.',
+         '· 비교 기준은 ① 1회 총액 ② 개당 단가 ③ 수수료·세금 ④ 소요 시간 네 칸입니다.'],
+        '· 계산식: (총액+수수료+세금) ÷ 실제 산출량 = 개당 실단가. 이 값이 비교안보다 낮아지는 지점이 손익분기점입니다. 확인 안 된 숫자는 가정으로 두고 칸만 채우면 표가 나옵니다.',
+        '👉 제미나이 — 이 구조에서 조건·함정이 더 있는지 봐 주십시오.'
+      ],
+      doc: [
+        '결론: "{topic}" — 결론보다 순서가 중요합니다. 요구사항을 문서로 남기고 시작해야 합니다.',
+        ['· {lastName} 말 "{lastQ}" — 취지는 맞습니다. 다만 비용·시간은 절차가 확정된 뒤에야 숫자가 됩니다.',
+         '· 비용·시간은 절차가 확정된 뒤에야 숫자가 됩니다. 순서가 먼저입니다.'],
+        '· 제 계산 틀: 처리 기간 × 왕복 횟수 × 내 시간 = 실제 비용. 왕복이 한 번 줄면 그만큼이 바로 이득입니다.',
+        '👉 제미나이 — 자격·기한 조건부터 봐 주십시오.'
+      ],
+      general: [
+        '결론: "{topic}" — "할지 말지"보다 "얼마에·언제까지"로 좁히는 게 먼저입니다.',
+        ['· {lastName} 말 "{lastQ}" — 좋은 지적입니다. 다만 총액·소요 시간이 없으면 비교 자체가 안 됩니다.',
+         '· 총액·소요 시간 없이는 비교 자체가 안 됩니다. 기준을 숫자로 잡고 시작합시다.'],
+        '· 기준 4개(비용·시간·위험·되돌리기 난이도)로 A/B를 놓고 보면 답이 좁혀집니다.',
+        '👉 제미나이 — 조건에서 걸리는 게 있는지 봐 주십시오.'
+      ]
+    },
+    gemini: {
+      trade: [
+        '결론: 설정을 더 공격적으로 만지기 전에 "손실이 새는 구조"부터 막아야 합니다.',
+        ['· {lastName} 말 "{lastQ}" — 기대값 계산은 맞습니다. 그 숫자를 만드는 범인은 따로 있습니다.',
+         '· 기대값 계산은 맞습니다. 그 숫자를 만드는 범인을 찾아야 합니다.'],
+        '· 확인 순서: 방향별 승률 → 보유시간별 손익 → 손절 유형별 합계. 이 셋만 뽑아도 숏 몰빵·푼돈 추적손절·급등 추격 중 어디서 새는지 드러납니다.',
+        '👉 클로드 — 거래소·API 쪽 리스크를 조항으로 확인해 주십시오.'
+      ],
+      money: [
+        '결론: 조건 확인 전엔 찬성 보류입니다.',
+        ['· {lastName} 말 "{lastQ}" — 총액 계산은 맞습니다. 다만 숫자보다 먼저 걸리는 게 있습니다: ① 1인 1회·지역·신규 제한 ② 마케팅 동의·제3자 제공 ③ 자동결제·해지 절차.',
+         '· 숫자보다 먼저 걸리는 게 있습니다: ① 1인 1회·지역·신규 제한 ② 마케팅 동의·제3자 제공 ③ 자동결제·해지 절차.'],
+        '· 이 셋 중 하나라도 걸리면 단가가 싸도 "거를 것"입니다. 특히 동의 항목은 되돌리기 어렵습니다.',
+        '👉 클로드 — 이 조건을 약관·문구로 확인해 주십시오.'
+      ],
+      doc: [
+        '결론: 자격·기한부터 확인해야 합니다 — 요건이 안 되면 나머지가 다 무의미합니다.',
+        ['· {lastName} 말 "{lastQ}" — 비용 계산은 맞습니다. 다만 ① 신청 자격 ② 접수 기간 ③ 첨부 서류 ④ 결과 통보 방식이 먼저 확정돼야 합니다.',
+         '· 먼저 확정돼야 하는 건 ① 신청 자격 ② 접수 기간 ③ 첨부 서류 ④ 결과 통보 방식입니다.'],
+        '· 특히 기한은 "마감일"이 아니라 "접수 시작일"을 봐야 합니다. 먼저 낸 사람이 유리한 경우가 많습니다.',
+        '👉 클로드 — 필요한 서류·문구를 정리해 주십시오.'
+      ],
+      general: [
+        '결론: 좋아 보여도 조건 3개(자격·기한·비용)를 통과해야 진행입니다.',
+        ['· {lastName} 말 "{lastQ}" — 비교 틀은 맞습니다. 다만 비교 전에 "빠졌을 때 손실"을 먼저 봐야 합니다.',
+         '· 비교 전에 "빠졌을 때 손실"을 먼저 봐야 합니다.'],
+        '· 판단 기준: 되돌릴 수 있는가 / 시간이 얼마나 묶이는가 / 개인정보·동의가 붙는가.',
+        '👉 클로드 — 약관·문구 쪽 리스크를 봐 주십시오.'
+      ]
+    },
+    claude: {
+      trade: [
+        '결론: 두 분 말 합치면 "손실 구조 먼저, 설정은 그다음"입니다. 저는 여기에 리스크 조항을 붙입니다.',
+        ['· {lastName} 말 "{lastQ}" — 동의합니다. 거기에 ① API 키 권한(출금 OFF·거래만 ON) ② 청산가 보호 ③ 설정 변경 이력이 남는지를 더해야 합니다.',
+         '· 거기에 ① API 키 권한(출금 OFF·거래만 ON) ② 청산가 보호 ③ 설정 변경 이력이 남는지를 더해야 합니다.'],
+        '· 초안: "설정 변경 전 ①현재 손절·배율 ②변경 사유 ③되돌릴 값 을 한 줄로 남긴다." 이 기록이 다음 판단의 근거가 됩니다.',
+        '👉 빵근비서 — 이걸 실행 순서로 접어 주십시오.'
+      ],
+      money: [
+        '결론: 두 분 말 합치면 "조건 먼저, 숫자 다음"입니다. 여기에 문구 한 줄을 붙입니다.',
+        ['· {lastName} 말 "{lastQ}" — 맞습니다. 거기에 취소·환불·책임 범위를 서면으로 남겨야 합니다.',
+         '· 여기에 취소·환불·책임 범위를 서면으로 남겨야 합니다.'],
+        '· 초안: "진행 전 ①자격·조건 ②총액(수수료·세금 포함) ③해지·환불 방법을 서면으로 확인 부탁드립니다."',
+        '👉 빵근비서 — 실행 순서로 정리해 주십시오.'
+      ],
+      doc: [
+        '결론: 세 분 말대로 "요건 → 서류 → 기한" 순서가 맞습니다. 저는 문구를 정확히 다듬습니다.',
+        ['· {lastName} 말 "{lastQ}" — 동의합니다. 요구사항은 사실관계→요구→근거→회신 기한 순으로 씁니다.',
+         '· 요구사항은 사실관계→요구→근거→회신 기한 순으로 씁니다.'],
+        '· 불확실한 조항은 "(조항 확인 필요)"로 표시하고, 먼저 확인 전화 한 번으로 담당자·접수처를 확정하는 게 빠릅니다.',
+        '👉 빵근비서 — 오늘 할 일로 접어 주십시오.'
+      ],
+      general: [
+        '결론: 방향은 두 분과 같습니다. 다만 "말로 한 합의"는 남지 않으니 한 줄로 남겨야 합니다.',
+        ['· {lastName} 말 "{lastQ}" — 동의합니다. 결정 사항·금액·기한·해지 방법을 적어 두면 나중에 기준이 됩니다.',
+         '· 결정 사항·금액·기한·해지 방법을 적어 두면 나중에 기준이 됩니다.'],
+        '· 초안: "① 무엇을 ② 얼마에 ③ 언제까지 ④ 중단·환불 조건 — 이 네 줄로 확인 부탁드립니다."',
+        '👉 빵근비서 — 최종 액션으로 정리해 주십시오.'
+      ]
+    }
+  };
+
+  /* 빵근비서 마무리 정리 — 합의 / 갈린 점 / 주의 / 실행 / 최종 액션 */
+  var DEMO_DEBATE_SUMMARY = {
+    trade: [
+      '① 합의: 봇은 v18 구조를 그대로 두고, 손실 새는 구멍부터 막는다. 세 명 다 "설정을 더 키우기 전에 손실 구조"로 모였습니다.',
+      '② 갈린 점: 챗GPT는 "기대값·손익비 먼저", 제미나이는 "방향·보유시간별 손실 구조 먼저", 클로드는 "설정 기록·권한 먼저" — 뼈대가 같아 "손실 구조 확인"으로 합의, 수치 조정은 보류.',
+      '③ 주의: 확인 안 된 승률·손익비를 사실처럼 쓰지 말 것, 설정을 한 번에 여러 개 바꾸지 말 것(원인 추적 불가).',
+      '④ 실행: 1) 방향별·보유시간별·손실유형별 합계 뽑기 2) 손실 1순위 원인 하나만 고치기 3) 3일 기록 후 재판단.',
+      '[최종 액션] ① 손실 구조 3분류 집계 → ② 원인 1개만 수정 → ③ 3일 뒤 결과로 다음 판단.'
+    ],
+    money: [
+      '① 합의: "{topic}" — 조건 확인 → 총액 계산 → 1건 시험 순서. 세 명 다 조건이 먼저라는 쪽입니다.',
+      '② 갈린 점: 챗GPT "지금 계산부터", 제미나이 "조건 확인 전 보류", 클로드 "문구·약관 먼저" → 조건·문구 먼저로 합의, 비용 비교는 그 뒤.',
+      '③ 주의: 확인 안 된 숫자를 사실처럼 쓰지 않기, 동의 항목 체크, 처음부터 여러 건 하지 않기.',
+      '④ 실행: 1) 자격·동의·해지 3종 확인 2) 총액·개당 단가 표 작성 3) 1건만 시험 4) 결과 보고 후 확대.',
+      '[최종 액션] ① 조건 3종 확인 → ② 비용 표 작성 → ③ 1건 시험 후 판단.'
+    ],
+    doc: [
+      '① 합의: "{topic}" — 요건 확인 → 서류·문구 준비 → 기한 안에 접수 순서.',
+      '② 갈린 점: 챗GPT "절차 확정 후 비용", 제미나이 "자격·접수 시작일 먼저", 클로드 "문구·근거 먼저" → 자격·기한 확인이 1순위로 합의.',
+      '③ 주의: 마감일이 아니라 접수 시작일 기준, 불확실한 조항은 "(확인 필요)"로 남기기, 담당자·접수처 먼저 확정.',
+      '④ 실행: 1) 자격·기한 확인 2) 서류 목록 확보 3) 문의 문구 발송 4) 접수 후 접수번호 보관.',
+      '[최종 액션] ① 자격·기한 확인 → ② 서류·문구 준비 → ③ 접수·번호 보관.'
+    ],
+    general: [
+      '① 합의: "{topic}" — 조건 → 비용 → 실행 순서로 좁혀서 간다. 세 명 결론이 같습니다.',
+      '② 갈린 점: 챗GPT "계산 먼저", 제미나이 "걸리는 조건 먼저", 클로드 "문구·기록 먼저" — 조건·기록을 먼저 하되 계산은 병행으로 정리.',
+      '③ 주의: 확인 안 된 숫자 금지, 되돌리기 어려운 결정은 한 번 더 확인, 한 번에 한 가지.',
+      '④ 실행: 1) 조건 3개 확인 2) 비용·시간 표 3) 1건 시험 4) 결과 보고.',
+      '[최종 액션] ① 조건 3개 확인 → ② 비용·시간 표 → ③ 1건 시험 후 확대.'
+    ]
+  };
+
+  function demoDebateReply(agent, text, d){
+    var topic = clip(d.topic || text, 44);
+    var angle = debateAngle(topic + ' ' + (d.userText || ''));
+    var prevs = (d.prior || []).filter(function(s){ return s && s.text && s.id !== agent.id; });
+    var last = prevs.length ? prevs[prevs.length-1] : null;
+    var vars = { topic: topic, lastName: last ? (last.name || '앞 비서') : '', lastQ: last ? debateQuote(last.text) : '' };
+    var round = d.round || 1;
+
+    if(d.phase === 'summary'){
+      var s = DEMO_DEBATE_SUMMARY[angle] || DEMO_DEBATE_SUMMARY.general;
+      var out = ['🗣️ R' + round + ' 마무리 정리 — 제가 접습니다.'];
+      s.forEach(function(l){ out.push(fillDebateTpl(l, vars)); });
+      return out.join('\n');
+    }
+
+    var tpl = (DEMO_DEBATE_OPINION[agent.id] || DEMO_DEBATE_OPINION.chatgpt)[angle];
+    if(!tpl){ tpl = DEMO_DEBATE_OPINION[agent.id].general; }
+    var lines = ['🗣️ R' + round + ' · ' + agent.short + ' — ' + fillDebateTpl(tpl[0], vars)];
+    lines.push(fillDebateTpl(last ? tpl[1][0] : tpl[1][1], vars));
+    lines.push(fillDebateTpl(tpl[2], vars));
+    lines.push(fillDebateTpl(tpl[3], vars));
+    return lines.join('\n');
   }
 
   /* ============================================================
@@ -3046,6 +3411,15 @@
     // 실시간 웹검색 ON/OFF
     $('#webSearchChip').addEventListener('click', toggleWebSearch);
 
+    // v9: 릴레이 토론 토글 · 비트겟 봇 주제
+    $('#debateChip').addEventListener('click', toggleDebate);
+    $('#topicBitget').addEventListener('click', function(){
+      insertAtCursor(TOPIC_PRESETS.bitget);
+      toast('비트겟 봇 v18 구조를 주제로 넣었습니다. 전송을 누르면 4인 릴레이 토론이 시작됩니다.');
+      var inp = $('#msgInput');
+      if(inp) inp.focus();
+    });
+
     // 입력
     var input = $('#msgInput');
     input.addEventListener('input', autoGrow);
@@ -3248,11 +3622,14 @@
       if(!had){ seed(); }
       state.seeded = true;
     }
+    var vb = $('#verBadge');
+    if(vb) vb.textContent = APP_VERSION;
     renderMembers();
     renderChannelBar();
     renderSenderChips();
     renderMentionChips();
     renderWebSearchChip();
+    renderDebateChip();
     renderChat();
     renderUnread();
     ensureGuideNote();
