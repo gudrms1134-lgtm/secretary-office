@@ -772,14 +772,15 @@
     transition:border-color .15s ease,box-shadow .15s ease;
   }
   .field input:focus,.field select:focus{border-color:#D9BE96;box-shadow:0 0 0 3px rgba(199,160,110,.14)}
-  .field .pw-wrap{position:relative;display:flex}
-  .field .pw-wrap input{padding-right:44px}
-  .pw-toggle{
-    position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  .field .pw-wrap{display:flex;gap:6px;align-items:center}
+  .field .pw-wrap input{flex:1;min-width:0}
+  .pw-toggle,.pw-copy{
+    flex-shrink:0;
     font-size:11px;font-weight:800;color:#9A8567;
-    padding:5px 7px;border-radius:8px;
+    padding:8px 10px;border-radius:10px;
+    background:#F6EFE2;border:1px solid #EBDFC9;
   }
-  .pw-toggle:hover{background:#F4EBDD}
+  .pw-toggle:hover,.pw-copy:hover{background:#EFE3CE}
   .seg{display:flex;gap:5px;background:#F6EFE2;border:1px solid #EBDFC9;border-radius:12px;padding:4px;flex-wrap:wrap}
   .seg button{
     flex:1 1 0;min-width:64px;
@@ -1050,6 +1051,7 @@
           <div class="pw-wrap">
             <input type="password" id="keyOpenrouter" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false">
             <button class="pw-toggle" type="button" data-target="keyOpenrouter">보기</button>
+            <button class="pw-copy" type="button" data-target="keyOpenrouter">📋 복사</button>
           </div>
           <div class="desc">openrouter.ai → Keys 에서 발급. 모델은 아래에서 바꿀 수 있습니다.<br><b>5달러 충전 크레딧</b> 기준으로 4명 모두 최신 가성비 모델이 기본값입니다(빵근·챗GPT <code>gpt-6-luna</code> · 제미나이 <code>gemini-3.5-flash-lite</code> · 클로드 <code>claude-haiku-5.5</code>). 크레딧이 떨어지면 402 오류가 나고 채팅에 충전 안내가 남습니다.<br><b>🌐 웹검색은 OpenRouter 키가 있을 때만</b> 켜집니다. 회의실 입력창 위 <code>🌐 웹검색</code> 칩으로 ON/OFF하며, 켜면 답변에 최신 검색 결과와 출처가 붙습니다(회당 약 $0.02, <code>@all</code> 4명이면 4배).</div>
         </div>
@@ -1062,6 +1064,7 @@
           <div class="pw-wrap">
             <input type="password" id="keyOpenai" placeholder="sk-..." autocomplete="off" spellcheck="false">
             <button class="pw-toggle" type="button" data-target="keyOpenai">보기</button>
+            <button class="pw-copy" type="button" data-target="keyOpenai">📋 복사</button>
           </div>
         </div>
         <div class="field">
@@ -1069,6 +1072,7 @@
           <div class="pw-wrap">
             <input type="password" id="keyGemini" placeholder="AIza... 또는 AQ...." autocomplete="off" spellcheck="false">
             <button class="pw-toggle" type="button" data-target="keyGemini">보기</button>
+            <button class="pw-copy" type="button" data-target="keyGemini">📋 복사</button>
           </div>
           <div class="desc">aistudio.google.com → Get API key (<code>AIza…</code>·<code>AQ.…</code> 둘 다 지원)<br><b>Gemini 키 하나면 빵근·챗GPT·제미나이·클로드 4명 전원</b>이 각자 역할·말투로 실제 응답합니다(무료 등급 · 기본 <code>gemini-flash-lite-latest</code>).</div>
         </div>
@@ -3574,6 +3578,47 @@
         var isPw = inp.type === 'password';
         inp.type = isPw ? 'text' : 'password';
         b.textContent = isPw ? '숨기기' : '보기';
+      });
+    });
+
+    $all('.pw-copy').forEach(function(b){
+      b.addEventListener('click', function(){
+        var inp = $('#' + b.getAttribute('data-target'));
+        if(!inp) return;
+        var val = (inp.value || '').trim();
+        if(!val){
+          var orig = b.textContent;
+          b.textContent = '비어있음';
+          setTimeout(function(){ b.textContent = orig; }, 1200);
+          return;
+        }
+        var done = function(){
+          b.textContent = '복사됨 ✓';
+          setTimeout(function(){ b.textContent = '📋 복사'; }, 1500);
+        };
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(val).then(done).catch(function(){
+            var ta = document.createElement('textarea');
+            ta.value = val;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try{ document.execCommand('copy'); }catch(e){}
+            document.body.removeChild(ta);
+            done();
+          });
+        }else{
+          var ta = document.createElement('textarea');
+          ta.value = val;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          try{ document.execCommand('copy'); }catch(e){}
+          document.body.removeChild(ta);
+          done();
+        }
       });
     });
 
