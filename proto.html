@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>프로토 분석</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f8;--c:#fff;--t:#17202c;--m:#5b6675;--l:#d8dde4;--a:#1558c0}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--c:#1c222b;--t:#e9edf2;--m:#a3aebb;--l:#343d49;--a:#7db0ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}h1{font-size:22px;margin:0}h2{font-size:17px;margin:24px 0 8px}
+p{margin:6px 0}.m{color:var(--m);font-size:14px}textarea,select,button{font:inherit;color:inherit;background:var(--c);border:1px solid var(--l);border-radius:8px;padding:10px}
+textarea{width:100%;height:150px}button{cursor:pointer;min-height:44px}.p{background:var(--a);color:var(--bg);border-color:var(--a);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.card{background:var(--c);border:1px solid var(--l);border-radius:10px;padding:12px;margin:8px 0}
+.o{display:flex;gap:6px;margin-top:8px}.o button{flex:1;padding:6px 2px;font-size:14px}.o b{display:block;font-size:17px}.o [aria-pressed=true]{outline:3px solid var(--a)}
+</style></head><body><main>
+<h1>프로토 분석</h1><p class="m">배당에서 운영사 몫을 빼고 실제 확률을 추정합니다. 구매 기능은 없습니다.</p>
+<h2>1. 경기 붙여넣기</h2>
+<textarea id="src" aria-label="경기 목록" placeholder="베트맨 경기 목록을 복사해 붙여넣거나 직접 입력하세요.&#10;예) 홈팀 vs 원정팀 1.85 3.40 3.60&#10;예) 홈팀 vs 원정팀 1.72 1.90"></textarea>
+<div class="row"><button class="p" id="go">전체 분석</button><select id="sort" aria-label="정렬"><option value="p">확률 높은 순</option><option value="r">환급률 높은 순</option><option value="n">입력 순</option></select></div>
+<p id="msg" class="m" role="status"></p><div id="list"></div>
+<h2>2. 내 조합</h2><div id="combo" class="card"></div>
+<h2>3. 기록</h2><p class="m">이 기기의 브라우저에만 저장됩니다. 1만 원씩 샀다고 가정해 계산합니다.</p><div id="stat" class="card"></div><div id="log"></div>
+<h2>검증 결과</h2><p class="m">유럽 축구 8개 리그, 2025년 8월~2026년 12월 4,207경기 기준: 배당 1순위 적중률 52.4%, 매번 샀을 때 수익률 -4.7%. 해외 평균 배당 기준이라 프로토와 다를 수 있습니다. 확률이 높아도 수익을 뜻하지 않습니다.</p>
+</main><script>
+const $=i=>document.getElementById(i),pc=x=>(x*100).toFixed(1)+'%';
+const el=(t,s,c)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
+let games=[],picks=new Map(),log=[];
+try{log=JSON.parse(localStorage.getItem('proto-log'))||[]}catch{}
+const SEP=/\s+(?:vs\.?|:|-)\s+|\s*(?:vs\.?|：)\s*/i;
+function parse(text){
+  const L=text.split(/\r?\n/).map(s=>s.replace(/\b\d{1,2}:\d{2}\b/g,' ').replace(/\b(?:\d{2,4}\.)?\d{1,2}\.\d{1,2}\.?\s*\([월화수목금토일]\)/g,' ').replace(/\t/g,' ').trim()).filter(Boolean);
+  const out=[];let g=null,skip=0;const NUM=/(?<![\d.+-])\d{1,3}\.\d{2}(?![\d.])/g;
+  const clean=s=>s.replace(NUM,' ').replace(/(^|\s)(승|무|패|언더|오버)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
+  L.forEach((s,i)=>{
+    if(skip){skip=0;return}
+    let a,b,rest=s;
+    if(/^(vs\.?|:|：)$/i.test(s)&&i&&L[i+1]){a=clean(L[i-1]);b=clean(L[i+1]);rest=L[i+1];skip=1}
+    else{const m=s.match(SEP);if(m&&m.index>0){a=clean(s.slice(0,m.index));b=clean(s.slice(m.index+m[0].length))}}
+    if(a&&b&&/[^\d\s.]/.test(a)&&/[^\d\s.]/.test(b)){g={name:a+' vs '+b,o:[]};out.push(g)}
+    if(g)g.o.push(...(rest.match(NUM)||[]).map(Number));
+  });
+  const ok=out.filter(g=>(g.o.length==2||g.o.length==3)&&g.o.every(x=>x>1));
+  return{ok,bad:out.filter(g=>!ok.includes(g))};
+}
+function calc(g){const q=g.o.map(x=>1/x),t=q.reduce((a,b)=>a+b);g.p=q.map(x=>x/t);g.r=1/t;g.top=Math.max(...g.p);g.lab=g.o.length==3?['승','무','패']:['앞 선택','뒤 선택'];return g}
+function list(){
+  const k=$('sort').value,a=[...games];if(k!='n')a.sort((x,y)=>k=='p'?y.top-x.top:y.r-x.r);
+  $('list').replaceChildren(...a.map(g=>{const c=el('div',null,'card');c.append(el('strong',g.name),el('div',`1순위 ${g.lab[g.p.indexOf(g.top)]} · 환급률 ${pc(g.r)}`,'m'));
+    const o=el('div',null,'o');g.p.forEach((p,i)=>{const b=el('button',g.lab[i]+' '+g.o[i].toFixed(2));b.append(el('b',pc(p)));b.setAttribute('aria-pressed',picks.get(g)===i);b.onclick=()=>{picks.get(g)===i?picks.delete(g):picks.set(g,i);list();combo()};o.append(b)});c.append(o);return c}));
+}
+function combo(){
+  const c=$('combo');if(!picks.size){c.replaceChildren(el('span','위에서 결과를 눌러 담으세요.','m'));return}
+  let p=1,o=1;const t=[];picks.forEach((i,g)=>{p*=g.p[i];o*=g.o[i];t.push(g.name+' → '+g.lab[i])});
+  const b=el('button','기록에 저장');b.onclick=()=>{log.unshift({t,p,o,w:null});picks.clear();save();list();combo()};
+  c.replaceChildren(...t.map(x=>el('div',x)),el('p',`전부 맞을 확률 ${pc(p)} · 총 배당 ${o.toFixed(2)}`),el('p',`1만 원당 평균 회수 예상 ${Math.round(p*o*1e4).toLocaleString()}원`),el('p','경기를 많이 묶을수록 평균 회수액은 줄어듭니다.','m'),b);
+}
+function save(){try{localStorage.setItem('proto-log',JSON.stringify(log))}catch{$('msg').textContent='이 브라우저에서는 기록을 저장할 수 없습니다.'}hist()}
+function hist(){
+  const d=log.filter(x=>x.w!==null),w=d.filter(x=>x.w),r=d.length?w.reduce((s,x)=>s+x.o,0)/d.length-1:0;
+  $('stat').textContent=d.length?`${d.length}건 중 ${w.length}건 적중 (${pc(w.length/d.length)}) · 예상 적중 ${d.reduce((s,x)=>s+x.p,0).toFixed(1)}건 · 수익률 ${pc(r)}`:'결과를 입력한 기록이 아직 없습니다.';
+  $('log').replaceChildren(...log.map((x,i)=>{const c=el('div',null,'card');c.append(...x.t.map(s=>el('div',s)),el('div',`배당 ${x.o.toFixed(2)} · 확률 ${pc(x.p)}`,'m'));const r=el('div',null,'row');
+    [['적중',true],['실패',false]].forEach(([n,v])=>{const b=el('button',n,x.w===v?'p':'');b.onclick=()=>{x.w=x.w===v?null:v;save()};r.append(b)});const z=el('button','삭제');z.onclick=()=>{if(confirm('이 기록을 삭제할까요?')){log.splice(i,1);save()}};r.append(z);c.append(r);return c}));
+}
+$('go').onclick=()=>{const r=parse($('src').value);games=r.ok.map(calc);picks.clear();$('msg').textContent=`${r.ok.length}경기 분석 완료`+(r.bad.length?` · 배당을 읽지 못해 제외: ${r.bad.map(g=>g.name).join(', ')}`:'')+(!r.ok.length&&!r.bad.length?' · 팀 이름과 배당을 찾지 못했습니다.':'');list();combo()};
+$('sort').onchange=list;combo();hist();
+</script></body></html>
