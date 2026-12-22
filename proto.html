@@ -12,10 +12,10 @@ textarea{width:100%;height:150px}button{cursor:pointer;min-height:44px}.p{backgr
 </style></head><body><main>
 <h1>프로토 분석</h1><p class="m">배당에서 운영사 몫을 빼고 실제 확률을 추정합니다. 구매 기능은 없습니다.</p>
 <h2>1. 경기 붙여넣기</h2>
-<textarea id="src" aria-label="경기 목록" placeholder="베트맨 경기 목록을 복사해 붙여넣거나 직접 입력하세요.&#10;예) 홈팀 vs 원정팀 1.85 3.40 3.60&#10;예) 홈팀 vs 원정팀 1.72 1.90"></textarea>
-<div class="row"><button class="p" id="go">전체 분석</button><select id="sort" aria-label="정렬"><option value="p">확률 높은 순</option><option value="r">환급률 높은 순</option><option value="n">입력 순</option></select></div>
+<textarea id="src" aria-label="경기 목록" placeholder="베트맨 경기 목록을 복사해 붙여넣거나 직접 입력하세요.&#10;예) 홈팀 vs 원정팀 1.85 3.40 3.60&#10;예) KBL 홈팀 vs 원정팀 1.72 1.90 해외 1.60 2.30"></textarea>
+<div class="row"><button class="p" id="go">전체 분석</button><select id="sort" aria-label="정렬"><option value="p">확률 높은 순</option><option value="e">EV 높은 순</option><option value="r">환급률 높은 순</option><option value="n">입력 순</option></select></div>
 <p id="msg" class="m" role="status"></p><div id="list"></div>
-<h2>2. 내 조합</h2><p class="m">확률 높은 순으로 자동 선택합니다. 같은 경기는 한 번만 넣습니다.</p><div class="row" id="auto"></div><p id="amsg" class="m" role="status"></p><div id="combo" class="card"></div>
+<h2>2. 내 조합</h2><p class="m">일반 버튼은 확률 높은 순입니다. EV 버튼은 해외배당이 있고 기준을 넘은 경기만 고릅니다: 배당 1.50~3.00, EV +3% 이상(국내 +5%), WKBL·여자배구 제외. 결과 대기 중인 기록에 있는 경기는 자동 조합에서 뺍니다. 결장·로테이션은 확인하지 않습니다.</p><div class="row" id="auto"></div><p id="amsg" class="m" role="status"></p><div id="combo" class="card"></div>
 <h2>3. 기록</h2><p class="m">이 기기의 브라우저에만 저장됩니다. 1만 원씩 샀다고 가정해 계산합니다.</p><div id="stat" class="card"></div><div id="log"></div>
 <h2>검증 결과</h2><p class="m">유럽 축구 8개 리그, 2025년 8월~2026년 12월 4,207경기 기준: 배당 1순위 적중률 52.4%, 매번 샀을 때 수익률 -4.7%. 해외 평균 배당 기준이라 프로토와 다를 수 있고, 야구·배구·농구는 아직 검증하지 않았습니다. 확률이 높아도 수익을 뜻하지 않습니다.</p>
 </main><script>
@@ -30,34 +30,45 @@ function parse(text){
   const clean=s=>s.replace(NUM,' ').replace(/(^|\s)(승|무|패|언더|오버)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
   L.forEach((s,i)=>{
     if(skip){skip=0;return}
+    let ab='';const fi=s.indexOf('해외');if(fi>=0){ab=s.slice(fi);s=s.slice(0,fi).trim()}
     let a,b,rest=s;
-    if(/^(vs\.?|:|：)$/i.test(s)&&i&&L[i+1]){a=clean(L[i-1]);b=clean(L[i+1]);rest=L[i+1];skip=1}
+    if(/^(vs\.?|:|：)$/i.test(s)&&i&&L[i+1]){a=clean(L[i-1]);const n=L[i+1],x=n.indexOf('해외');rest=x<0?n:n.slice(0,x);if(x>=0)ab=n.slice(x);b=clean(rest);skip=1}
     else{const m=s.match(SEP);if(m&&m.index>0){a=clean(s.slice(0,m.index));b=clean(s.slice(m.index+m[0].length))}}
-    if(a&&b&&/[^\d\s.]/.test(a)&&/[^\d\s.]/.test(b)){g={name:a+' vs '+b,o:[]};out.push(g)}
-    if(g)g.o.push(...(rest.match(NUM)||[]).map(Number));
+    if(a&&b&&/[^\d\s.]/.test(a)&&/[^\d\s.]/.test(b)){g={name:a+' vs '+b,o:[],f:[]};out.push(g)}
+    if(g){g.o.push(...(rest.match(NUM)||[]).map(Number));g.f.push(...(ab.match(NUM)||[]).map(Number))}
   });
   const ok=out.filter(g=>(g.o.length==2||g.o.length==3)&&g.o.every(x=>x>1));
   return{ok,bad:out.filter(g=>!ok.includes(g))};
 }
-function calc(g){const q=g.o.map(x=>1/x),t=q.reduce((a,b)=>a+b);g.p=q.map(x=>x/t);g.r=1/t;g.top=Math.max(...g.p);g.lab=g.o.length==3?['승','무','패']:['앞 선택','뒤 선택'];return g}
+const KR=/KBL|KOVO|KBO|V-?리그|국내|K리그|남배|여배|여농|남자\s*배구|여자\s*(배구|농구|부)/i,NO=/WKBL|여농|여배|여자\s*(배구|농구|부)|(배구|KOVO|V-?리그)\s*\(?여/i;
+function pass(g){if(!g.ev||NO.test(g.name))return -1;const cut=KR.test(g.name)?.05:.03;let b=-1;g.ev.forEach((e,i)=>{if(e>=cut-1e-9&&g.o[i]>=1.5&&g.o[i]<=3&&(b<0||e>g.ev[b]))b=i});return b}
+function calc(g){const q=g.o.map(x=>1/x),t=q.reduce((a,b)=>a+b);g.p=q.map(x=>x/t);g.r=1/t;g.ev=null;g.fbad=g.f.length>0&&(g.f.length!=g.o.length||g.f.some(x=>x<=1));
+  if(g.f.length&&!g.fbad){const v=g.f.map(x=>1/x),u=v.reduce((a,b)=>a+b);g.p=v.map(x=>x/u);g.ev=g.p.map((p,i)=>p*g.o[i]-1)}
+  g.best=pass(g);g.top=Math.max(...g.p);g.lab=g.o.length==3?['승','무','패']:['앞 선택','뒤 선택'];return g}
 function list(){
-  const k=$('sort').value,a=[...games];if(k!='n')a.sort((x,y)=>k=='p'?y.top-x.top:y.r-x.r);
-  $('list').replaceChildren(...a.map(g=>{const c=el('div',null,'card');c.append(el('strong',g.name),el('div',`1순위 ${g.lab[g.p.indexOf(g.top)]} · 환급률 ${pc(g.r)}`,'m'));
-    const o=el('div',null,'o');g.p.forEach((p,i)=>{const b=el('button',g.lab[i]+' '+g.o[i].toFixed(2));b.append(el('b',pc(p)));b.setAttribute('aria-pressed',picks.get(g)===i);b.onclick=()=>{picks.get(g)===i?picks.delete(g):picks.set(g,i);list();combo()};o.append(b)});c.append(o);return c}));
+  const k=$('sort').value,a=[...games];if(k!='n')a.sort((x,y)=>k=='p'?y.top-x.top:k=='e'?(y.ev?Math.max(...y.ev):-9)-(x.ev?Math.max(...x.ev):-9):y.r-x.r);
+  $('list').replaceChildren(...a.map(g=>{const c=el('div',null,'card');c.append(el('strong',g.name),el('div',`1순위 ${g.lab[g.p.indexOf(g.top)]} · 환급률 ${pc(g.r)} · ${g.fbad?'해외배당 개수 오류로 무시':g.ev?(g.best<0?'EV 기준 미달·패스':'EV 기준 통과: '+g.lab[g.best]):'해외배당 없음'}`,'m'));
+    const o=el('div',null,'o');g.p.forEach((p,i)=>{const b=el('button',g.lab[i]+' '+g.o[i].toFixed(2));b.append(el('b',pc(p)));if(g.ev)b.append(`EV ${g.ev[i]>=0?'+':''}${pc(g.ev[i])}`);b.setAttribute('aria-pressed',picks.get(g)===i);b.onclick=()=>{toggle(g,i)};o.append(b)});c.append(o);return c}));
 }
 function combo(){
   const c=$('combo');if(!picks.size){c.replaceChildren(el('span','위에서 결과를 눌러 담으세요.','m'));return}
   let p=1,o=1;const t=[];picks.forEach((i,g)=>{p*=g.p[i];o*=g.o[i];t.push(g.name+' → '+g.lab[i])});
-  const b=el('button','기록에 저장');b.onclick=()=>{log.unshift({t,p,o,w:null});picks.clear();save();list();combo()};
-  c.replaceChildren(...t.map(x=>el('div',x)),el('p',`전부 맞을 확률 ${pc(p)} · 총 배당 ${o.toFixed(2)}`),el('p',`1만 원당 평균 회수 예상 ${Math.round(p*o*1e4).toLocaleString()}원`),el('p','경기를 많이 묶을수록 평균 회수액은 줄어듭니다.','m'),b);
+  const b=el('button','기록에 저장');b.onclick=()=>{log.unshift({t,p,o,w:null,k:[...picks.keys()].map(key)});picks.clear();save();list();combo()};
+  c.replaceChildren(...t.map(x=>el('div',x)),el('p',`전부 맞을 확률 ${pc(p)} · 총 배당 ${o.toFixed(2)}`),el('p',`1만 원당 평균 회수 예상 ${Math.round(p*o*1e4).toLocaleString()}원`),el('p','EV가 플러스가 아닌 경기는 묶을수록 평균 회수액이 줄어듭니다.','m'),b);
 }
 const key=g=>g.name.replace(/[+-]?\d+(\.\d+)?/g,' ').replace(/(^|\s)(H|U|O|U\/O|핸디캡?|언더오버)(?=\s|$)/gi,' ').replace(/\s+/g,' ').trim();
-function auto(n){
-  const seen=new Set(),a=[...games].sort((x,y)=>y.top-x.top).filter(g=>{const k=key(g);return !seen.has(k)&&seen.add(k)});
-  if(a.length<n){$('amsg').textContent=`서로 다른 경기가 ${n}개 필요한데 지금은 ${a.length}개입니다.`;return}
-  picks=new Map(a.slice(0,n).map(g=>[g,g.p.indexOf(g.top)]));$('amsg').textContent=`${n}폴 자동 조합 완료`;list();combo();
+const used=()=>new Set(log.filter(x=>x.w===null).flatMap(x=>x.k||[]));
+function toggle(g,i){
+  let m='';if(picks.get(g)===i)picks.delete(g);else{const k=key(g);[...picks.keys()].forEach(x=>{if(x!==g&&key(x)===k){picks.delete(x);m='같은 경기가 이미 있어 새로 누른 것으로 바꿨습니다.'}});picks.set(g,i);if(used().has(k))m+=' 주의: 결과 대기 중인 다른 조합에도 있는 경기입니다.'}
+  $('amsg').textContent=m.trim();list();combo();
+}
+function auto(n,ev){
+  const seen=used(),a=games.filter(g=>!ev||g.best>=0).sort((x,y)=>ev?y.ev[y.best]-x.ev[x.best]:y.top-x.top).filter(g=>{const k=key(g);return !seen.has(k)&&seen.add(k)});
+  if(a.length<n){$('amsg').textContent=ev?`EV 기준을 넘은 경기가 ${a.length}개라 ${n}폴은 패스하세요.`:`서로 다른 경기가 ${n}개 필요한데 지금은 ${a.length}개입니다.`;return}
+  picks=new Map(a.slice(0,n).map(g=>[g,ev?g.best:g.p.indexOf(g.top)]));$('amsg').textContent=`${n}폴 자동 조합 완료`;list();combo();
 }
 [2,3,5,10].forEach(n=>{const b=el('button',n+'폴');b.onclick=()=>auto(n);$('auto').append(b)});
+[2,3].forEach(n=>{const b=el('button','EV '+n+'폴','p');b.onclick=()=>auto(n,true);$('auto').append(b)});
 function save(){try{localStorage.setItem('proto-log',JSON.stringify(log))}catch{$('msg').textContent='이 브라우저에서는 기록을 저장할 수 없습니다.'}hist()}
 function hist(){
   const d=log.filter(x=>x.w!==null),w=d.filter(x=>x.w),r=d.length?w.reduce((s,x)=>s+x.o,0)/d.length-1:0;
