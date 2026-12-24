@@ -15,7 +15,7 @@ textarea{width:100%;height:150px}button{cursor:pointer;min-height:44px}.p{backgr
 <textarea id="src" aria-label="경기 목록" placeholder="베트맨 경기 목록을 복사해 붙여넣거나 직접 입력하세요.&#10;예) 홈팀 vs 원정팀 1.85 3.40 3.60&#10;예) KBL 홈팀 vs 원정팀 1.72 1.90 해외 1.60 2.30&#10;예) NBA 홈팀 vs 원정팀 언더오버 217.5 1.77 1.79 해외 1.90 1.90&#10;피클이 준 | 표 형식도 그대로 붙여넣으면 됩니다."></textarea>
 <div class="row"><button class="p" id="go">전체 분석</button><select id="sort" aria-label="정렬"><option value="p">확률 높은 순</option><option value="e">EV 높은 순</option><option value="r">환급률 높은 순</option><option value="n">입력 순</option></select></div>
 <p id="msg" class="m" role="status"></p><div id="list"></div>
-<h2>2. 내 조합</h2><p class="m">일반 버튼은 확률 높은 순입니다. EV 버튼은 해외배당이 있고 기준을 넘은 경기만 고릅니다: 배당 1.50~3.00, EV +3% 이상(국내 +5%), WKBL·여자배구와 재확인 표시 제외. 핸디캡·언더오버는 베트맨과 해외의 기준점이 같아야 합니다. 결과 대기 중인 기록에 있는 경기는 자동 조합에서 뺍니다. 결장·로테이션은 확인하지 않습니다.</p><div class="row" id="auto"></div><p id="amsg" class="m" role="status"></p><div id="combo" class="card"></div>
+<h2>2. 내 조합</h2><p class="m">일반 버튼은 확률 높은 순입니다. EV 버튼은 해외배당이 있고 기준을 넘은 경기만 고릅니다: 배당 1.50~3.00, EV +3% 이상(국내 +5%), WKBL·여자배구와 재확인·의심 표시 제외. 핸디캡·언더오버는 베트맨과 해외의 기준점이 같아야 합니다. 결과 대기 중인 기록에 있는 경기는 자동 조합에서 뺍니다. 결장·로테이션은 확인하지 않습니다.</p><div class="row" id="auto"></div><p id="amsg" class="m" role="status"></p><div id="combo" class="card"></div>
 <h2>3. 모의 100픽</h2><p class="m">돈을 쓰지 않는 검증입니다. 경기마다 하나씩, 배당 1.50~3.00에서 EV가 높은 3개를 저장합니다. 경기 직전에 새 배당을 붙여넣어 분석한 뒤 마감배당을 반영하세요. 이 기기의 브라우저에만 저장됩니다.</p>
 <div class="row"><button class="p" id="psave">모의 픽 3개 저장</button><button id="pclose">마감배당 반영</button></div><p id="pmsg" class="m" role="status"></p><div id="pstat" class="card"></div><div id="plog"></div>
 <h2>4. 조합 기록</h2><p class="m">이 기기의 브라우저에만 저장됩니다. 조합마다 같은 금액을 샀다고 가정해 계산합니다.</p><div id="stat" class="card"></div><div id="log"></div>
@@ -27,9 +27,9 @@ let games=[],picks=new Map(),log=[],pp=[];
 try{log=JSON.parse(localStorage.getItem('proto-log'))||[]}catch{}
 try{pp=JSON.parse(localStorage.getItem('proto-picks'))||[]}catch{}
 const SEP=/\s+(?:vs\.?|:|-)\s+|\s*(?:vs\.?|：)\s*/i;
-const MK=/^(승무패|승5패|승패|세트\s*H|H|U\/?O|언더오버|홀짝)(?![가-힣A-Za-z])/i;
+const MK=/^(승무패|승5패|승패|세트\s*(?:H|핸디)|H|핸디캡?|U\/?O|언더오버|홀짝)(?![가-힣A-Za-z])/i;
 function pipe(s){ // 피클 표 형식: 경기 | 종류 기준점 | 배당 | 해외 배당 …
-  const F=s.split('|').map(x=>x.trim()),nm=F[0].replace(/^\[[^\]]*\]\s*/,'').replace(/\s*-\s*/,' vs '),odds=x=>(x&&x.match(/\d{1,3}\.\d{2}(?!\d)/g)||[]).map(Number),out=[],re=/재확인/.test(s);
+  const F=s.split('|').map(x=>x.trim()),nm=F[0].replace(/^\[[^\]]*\]\s*/,'').replace(/^(?!.*\svs\s)(.*?)\s*-\s*/,'$1 vs '),odds=x=>(x&&x.match(/\d{1,3}\.\d{2}(?!\d)/g)||[]).map(Number),out=[],re=/재확인|괴리|의심/.test(s);
   const M=F.map((x,i)=>i&&MK.test(x)?i:0).filter(Boolean),ab=F.find(x=>/^해외\s*\d/.test(x)&&odds(x).length);
   M.forEach(i=>{const t=F[i].match(MK)[1].replace(/\s/g,''),h=F[i].slice(t.length).match(/[+-]?\d+\.5(?!\d)/),o=odds(F[i]).length?odds(F[i]):odds(F[i+1]);
     out.push({name:nm+(t=='승패'||t=='승무패'?'':' '+t+(h?' '+h[0]:'')),o,f:M.length==1?odds(ab):[],re})});
@@ -70,7 +70,7 @@ function combo(){
   const n=picks.size;o=disp(o,n);const b=el('button','기록에 저장');b.onclick=()=>{log.unshift({t,p,o,w:null,k:[...picks.keys()].map(key)});picks.clear();save();list();combo()};
   c.replaceChildren(...t.map(x=>el('div',x)),el('p',`전부 맞을 확률 ${pc(p)} · 총 배당 ${n<2?o.toFixed(2):o.toFixed(1)}배`),el('p',`1,000원당 평균 회수 예상 ${Math.round(p*o*1e3).toLocaleString()}원`),el('p','EV가 플러스가 아닌 경기는 묶을수록 평균 회수액이 줄어듭니다.','m'),b);
 }
-const key=g=>g.name.replace(/승5패/g,' ').replace(/[+-]?\d+(\.\d+)?/g,' ').replace(/(^|\s)(세트H|H|UO|U\/O|U|O|핸디캡?|언더오버|언오버|홀짝|승패)(?=\s|$)/gi,' ').replace(/\s+/g,' ').trim();
+const key=g=>g.name.replace(/승5패/g,' ').replace(/[+-]?\d+(\.\d+)?/g,' ').replace(/(^|\s)(세트H|세트핸디|H|UO|U\/O|U|O|핸디캡?|언더오버|언오버|홀짝|승패)(?=\s|$)/gi,' ').replace(/\s+/g,' ').trim();
 const used=()=>new Set(log.filter(x=>x.w===null).flatMap(x=>x.k||[]));
 function toggle(g,i){
   let m='';if(picks.get(g)===i)picks.delete(g);else{const k=key(g);[...picks.keys()].forEach(x=>{if(x!==g&&key(x)===k){picks.delete(x);m='같은 경기가 이미 있어 새로 누른 것으로 바꿨습니다.'}});picks.set(g,i);if(used().has(k))m+=' 주의: 결과 대기 중인 다른 조합에도 있는 경기입니다.'}
@@ -86,7 +86,7 @@ function auto(n,ev){
 const inr=(g,i)=>g.o[i]>=1.5&&g.o[i]<=3;
 function savePicks(){
   const seen=new Set(pp.filter(x=>x.w===null).map(x=>key({name:x.g}))),c=[];
-  games.forEach(g=>{if(!g.ev||NO.test(g.name))return;g.ev.forEach((e,i)=>{if(inr(g,i))c.push([g,i,e])})});
+  games.forEach(g=>{if(!g.ev||g.re||NO.test(g.name))return;g.ev.forEach((e,i)=>{if(inr(g,i))c.push([g,i,e])})});
   const a=c.sort((x,y)=>y[2]-x[2]).filter(([g])=>{const k=key(g);return !seen.has(k)&&seen.add(k)}).slice(0,3),d=new Date().toLocaleDateString('ko-KR');
   a.forEach(([g,i,e])=>pp.unshift({g:g.name,i,l:g.lab[i],o:g.o[i],e,ok:g.best===i,d,c:null,w:null}));
   $('pmsg').textContent=a.length?`${a.length}개 저장. 이 중 EV 기준 통과 ${a.filter(([g,i])=>g.best===i).length}개`:'저장할 픽이 없습니다. 해외배당이 있는 새 경기를 먼저 분석하세요.';savep();
