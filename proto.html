@@ -12,24 +12,36 @@ textarea{width:100%;height:150px}button{cursor:pointer;min-height:44px}.p{backgr
 </style></head><body><main>
 <h1>프로토 분석</h1><p class="m">배당에서 운영사 몫을 빼고 실제 확률을 추정합니다. 구매 기능은 없습니다.</p>
 <h2>1. 경기 붙여넣기</h2>
-<textarea id="src" aria-label="경기 목록" placeholder="베트맨 경기 목록을 복사해 붙여넣거나 직접 입력하세요.&#10;예) 홈팀 vs 원정팀 1.85 3.40 3.60&#10;예) KBL 홈팀 vs 원정팀 1.72 1.90 해외 1.60 2.30"></textarea>
+<textarea id="src" aria-label="경기 목록" placeholder="베트맨 경기 목록을 복사해 붙여넣거나 직접 입력하세요.&#10;예) 홈팀 vs 원정팀 1.85 3.40 3.60&#10;예) KBL 홈팀 vs 원정팀 1.72 1.90 해외 1.60 2.30&#10;예) NBA 홈팀 vs 원정팀 언더오버 217.5 1.77 1.79 해외 1.90 1.90&#10;피클이 준 | 표 형식도 그대로 붙여넣으면 됩니다."></textarea>
 <div class="row"><button class="p" id="go">전체 분석</button><select id="sort" aria-label="정렬"><option value="p">확률 높은 순</option><option value="e">EV 높은 순</option><option value="r">환급률 높은 순</option><option value="n">입력 순</option></select></div>
 <p id="msg" class="m" role="status"></p><div id="list"></div>
-<h2>2. 내 조합</h2><p class="m">일반 버튼은 확률 높은 순입니다. EV 버튼은 해외배당이 있고 기준을 넘은 경기만 고릅니다: 배당 1.50~3.00, EV +3% 이상(국내 +5%), WKBL·여자배구 제외. 결과 대기 중인 기록에 있는 경기는 자동 조합에서 뺍니다. 결장·로테이션은 확인하지 않습니다.</p><div class="row" id="auto"></div><p id="amsg" class="m" role="status"></p><div id="combo" class="card"></div>
-<h2>3. 기록</h2><p class="m">이 기기의 브라우저에만 저장됩니다. 1만 원씩 샀다고 가정해 계산합니다.</p><div id="stat" class="card"></div><div id="log"></div>
+<h2>2. 내 조합</h2><p class="m">일반 버튼은 확률 높은 순입니다. EV 버튼은 해외배당이 있고 기준을 넘은 경기만 고릅니다: 배당 1.50~3.00, EV +3% 이상(국내 +5%), WKBL·여자배구와 재확인 표시 제외. 핸디캡·언더오버는 베트맨과 해외의 기준점이 같아야 합니다. 결과 대기 중인 기록에 있는 경기는 자동 조합에서 뺍니다. 결장·로테이션은 확인하지 않습니다.</p><div class="row" id="auto"></div><p id="amsg" class="m" role="status"></p><div id="combo" class="card"></div>
+<h2>3. 모의 100픽</h2><p class="m">돈을 쓰지 않는 검증입니다. 경기마다 하나씩, 배당 1.50~3.00에서 EV가 높은 3개를 저장합니다. 경기 직전에 새 배당을 붙여넣어 분석한 뒤 마감배당을 반영하세요. 이 기기의 브라우저에만 저장됩니다.</p>
+<div class="row"><button class="p" id="psave">모의 픽 3개 저장</button><button id="pclose">마감배당 반영</button></div><p id="pmsg" class="m" role="status"></p><div id="pstat" class="card"></div><div id="plog"></div>
+<h2>4. 조합 기록</h2><p class="m">이 기기의 브라우저에만 저장됩니다. 조합마다 같은 금액을 샀다고 가정해 계산합니다.</p><div id="stat" class="card"></div><div id="log"></div>
 <h2>검증 결과</h2><p class="m">유럽 축구 8개 리그, 2025년 8월~2026년 12월 4,207경기 기준: 배당 1순위 적중률 52.4%, 매번 샀을 때 수익률 -4.7%. 해외 평균 배당 기준이라 프로토와 다를 수 있고, 야구·배구·농구는 아직 검증하지 않았습니다. 확률이 높아도 수익을 뜻하지 않습니다.</p>
 </main><script>
 const $=i=>document.getElementById(i),pc=x=>(x*100).toFixed(1)+'%';
 const el=(t,s,c)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
-let games=[],picks=new Map(),log=[];
+let games=[],picks=new Map(),log=[],pp=[];
 try{log=JSON.parse(localStorage.getItem('proto-log'))||[]}catch{}
+try{pp=JSON.parse(localStorage.getItem('proto-picks'))||[]}catch{}
 const SEP=/\s+(?:vs\.?|:|-)\s+|\s*(?:vs\.?|：)\s*/i;
+const MK=/^(승무패|승5패|승패|세트\s*H|H|U\/?O|언더오버|홀짝)(?![가-힣A-Za-z])/i;
+function pipe(s){ // 피클 표 형식: 경기 | 종류 기준점 | 배당 | 해외 배당 …
+  const F=s.split('|').map(x=>x.trim()),nm=F[0].replace(/^\[[^\]]*\]\s*/,'').replace(/\s*-\s*/,' vs '),odds=x=>(x&&x.match(/\d{1,3}\.\d{2}(?!\d)/g)||[]).map(Number),out=[],re=/재확인/.test(s);
+  const M=F.map((x,i)=>i&&MK.test(x)?i:0).filter(Boolean),ab=F.find(x=>/^해외\s*\d/.test(x)&&odds(x).length);
+  M.forEach(i=>{const t=F[i].match(MK)[1].replace(/\s/g,''),h=F[i].slice(t.length).match(/[+-]?\d+\.5(?!\d)/),o=odds(F[i]).length?odds(F[i]):odds(F[i+1]);
+    out.push({name:nm+(t=='승패'||t=='승무패'?'':' '+t+(h?' '+h[0]:'')),o,f:M.length==1?odds(ab):[],re})});
+  return out.length?out:[{name:nm,o:[],f:[]}];
+}
 function parse(text){
   const L=text.split(/\r?\n/).map(s=>s.replace(/\b\d{1,2}:\d{2}\b/g,' ').replace(/\b(?:\d{2,4}\.)?\d{1,2}\.\d{1,2}\.?\s*\([월화수목금토일]\)/g,' ').replace(/\t/g,' ').trim()).filter(Boolean);
   const out=[];let g=null,skip=0;const NUM=/(?<![\d.+-])\d{1,3}\.\d{2}(?![\d.])/g;
   const clean=s=>s.replace(NUM,' ').replace(/(^|\s)(승|무|패|언더|오버)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
   L.forEach((s,i)=>{
     if(skip){skip=0;return}
+    if(s.includes('|')){g=null;out.push(...pipe(s));return}
     let ab='';const fi=s.indexOf('해외');if(fi>=0){ab=s.slice(fi);s=s.slice(0,fi).trim()}
     let a,b,rest=s;
     if(/^(vs\.?|:|：)$/i.test(s)&&i&&L[i+1]){a=clean(L[i-1]);const n=L[i+1],x=n.indexOf('해외');rest=x<0?n:n.slice(0,x);if(x>=0)ab=n.slice(x);b=clean(rest);skip=1}
@@ -41,22 +53,24 @@ function parse(text){
   return{ok,bad:out.filter(g=>!ok.includes(g))};
 }
 const KR=/KBL|KOVO|KBO|V-?리그|국내|K리그|남배|여배|여농|남자\s*배구|여자\s*(배구|농구|부)/i,NO=/WKBL|여농|여배|여자\s*(배구|농구|부)|(배구|KOVO|V-?리그)\s*\(?여/i;
-function pass(g){if(!g.ev||NO.test(g.name))return -1;const cut=KR.test(g.name)?.05:.03;let b=-1;g.ev.forEach((e,i)=>{if(e>=cut-1e-9&&g.o[i]>=1.5&&g.o[i]<=3&&(b<0||e>g.ev[b]))b=i});return b}
+function pass(g){if(!g.ev||g.re||NO.test(g.name))return -1;const cut=KR.test(g.name)?.05:.03;let b=-1;g.ev.forEach((e,i)=>{if(e>=cut-1e-9&&g.o[i]>=1.5&&g.o[i]<=3&&(b<0||e>g.ev[b]))b=i});return b}
+const lab=g=>/승5패/.test(g.name)?['5점차 승','5점 이내','5점차 패']:g.o.length==3?['승','무','패']:/(^|\s)(U\/?O|언더오버|언오버)(?=\s|$)/i.test(g.name)?['언더','오버']:/홀짝/.test(g.name)?['홀','짝']:/(^|\s)(세트)?(H|핸디캡?)(?=\s|$)/i.test(g.name)?['핸디 승','핸디 패']:['승','패'];
+const disp=(o,n)=>n<2?o:Math.ceil(Math.floor(o*100+1e-6)/10-1e-6)/10; // 베트맨 표시: 둘째 자리까지 남기고 올림(영수증 7장으로 확인)
 function calc(g){const q=g.o.map(x=>1/x),t=q.reduce((a,b)=>a+b);g.p=q.map(x=>x/t);g.r=1/t;g.ev=null;g.fbad=g.f.length>0&&(g.f.length!=g.o.length||g.f.some(x=>x<=1));
   if(g.f.length&&!g.fbad){const v=g.f.map(x=>1/x),u=v.reduce((a,b)=>a+b);g.p=v.map(x=>x/u);g.ev=g.p.map((p,i)=>p*g.o[i]-1)}
-  g.best=pass(g);g.top=Math.max(...g.p);g.lab=g.o.length==3?['승','무','패']:['앞 선택','뒤 선택'];return g}
+  g.best=pass(g);g.top=Math.max(...g.p);g.lab=lab(g);return g}
 function list(){
   const k=$('sort').value,a=[...games];if(k!='n')a.sort((x,y)=>k=='p'?y.top-x.top:k=='e'?(y.ev?Math.max(...y.ev):-9)-(x.ev?Math.max(...x.ev):-9):y.r-x.r);
-  $('list').replaceChildren(...a.map(g=>{const c=el('div',null,'card');c.append(el('strong',g.name),el('div',`1순위 ${g.lab[g.p.indexOf(g.top)]} · 환급률 ${pc(g.r)} · ${g.fbad?'해외배당 개수 오류로 무시':g.ev?(g.best<0?'EV 기준 미달·패스':'EV 기준 통과: '+g.lab[g.best]):'해외배당 없음'}`,'m'));
+  $('list').replaceChildren(...a.map(g=>{const c=el('div',null,'card');c.append(el('strong',g.name),el('div',`1순위 ${g.lab[g.p.indexOf(g.top)]} · 환급률 ${pc(g.r)} · ${g.fbad?'해외배당 개수 오류로 무시':g.ev?(g.best<0?(g.re?'재확인 표시·패스':'EV 기준 미달·패스'):'EV 기준 통과: '+g.lab[g.best]):'해외배당 없음'}`,'m'));
     const o=el('div',null,'o');g.p.forEach((p,i)=>{const b=el('button',g.lab[i]+' '+g.o[i].toFixed(2));b.append(el('b',pc(p)));if(g.ev)b.append(`EV ${g.ev[i]>=0?'+':''}${pc(g.ev[i])}`);b.setAttribute('aria-pressed',picks.get(g)===i);b.onclick=()=>{toggle(g,i)};o.append(b)});c.append(o);return c}));
 }
 function combo(){
   const c=$('combo');if(!picks.size){c.replaceChildren(el('span','위에서 결과를 눌러 담으세요.','m'));return}
   let p=1,o=1;const t=[];picks.forEach((i,g)=>{p*=g.p[i];o*=g.o[i];t.push(g.name+' → '+g.lab[i])});
-  const b=el('button','기록에 저장');b.onclick=()=>{log.unshift({t,p,o,w:null,k:[...picks.keys()].map(key)});picks.clear();save();list();combo()};
-  c.replaceChildren(...t.map(x=>el('div',x)),el('p',`전부 맞을 확률 ${pc(p)} · 총 배당 ${o.toFixed(2)}`),el('p',`1만 원당 평균 회수 예상 ${Math.round(p*o*1e4).toLocaleString()}원`),el('p','EV가 플러스가 아닌 경기는 묶을수록 평균 회수액이 줄어듭니다.','m'),b);
+  const n=picks.size;o=disp(o,n);const b=el('button','기록에 저장');b.onclick=()=>{log.unshift({t,p,o,w:null,k:[...picks.keys()].map(key)});picks.clear();save();list();combo()};
+  c.replaceChildren(...t.map(x=>el('div',x)),el('p',`전부 맞을 확률 ${pc(p)} · 총 배당 ${n<2?o.toFixed(2):o.toFixed(1)}배`),el('p',`1,000원당 평균 회수 예상 ${Math.round(p*o*1e3).toLocaleString()}원`),el('p','EV가 플러스가 아닌 경기는 묶을수록 평균 회수액이 줄어듭니다.','m'),b);
 }
-const key=g=>g.name.replace(/[+-]?\d+(\.\d+)?/g,' ').replace(/(^|\s)(H|U|O|U\/O|핸디캡?|언더오버)(?=\s|$)/gi,' ').replace(/\s+/g,' ').trim();
+const key=g=>g.name.replace(/승5패/g,' ').replace(/[+-]?\d+(\.\d+)?/g,' ').replace(/(^|\s)(세트H|H|UO|U\/O|U|O|핸디캡?|언더오버|언오버|홀짝|승패)(?=\s|$)/gi,' ').replace(/\s+/g,' ').trim();
 const used=()=>new Set(log.filter(x=>x.w===null).flatMap(x=>x.k||[]));
 function toggle(g,i){
   let m='';if(picks.get(g)===i)picks.delete(g);else{const k=key(g);[...picks.keys()].forEach(x=>{if(x!==g&&key(x)===k){picks.delete(x);m='같은 경기가 이미 있어 새로 누른 것으로 바꿨습니다.'}});picks.set(g,i);if(used().has(k))m+=' 주의: 결과 대기 중인 다른 조합에도 있는 경기입니다.'}
@@ -69,6 +83,29 @@ function auto(n,ev){
 }
 [2,3,5,10].forEach(n=>{const b=el('button',n+'폴');b.onclick=()=>auto(n);$('auto').append(b)});
 [2,3].forEach(n=>{const b=el('button','EV '+n+'폴','p');b.onclick=()=>auto(n,true);$('auto').append(b)});
+const inr=(g,i)=>g.o[i]>=1.5&&g.o[i]<=3;
+function savePicks(){
+  const seen=new Set(pp.filter(x=>x.w===null).map(x=>key({name:x.g}))),c=[];
+  games.forEach(g=>{if(!g.ev||NO.test(g.name))return;g.ev.forEach((e,i)=>{if(inr(g,i))c.push([g,i,e])})});
+  const a=c.sort((x,y)=>y[2]-x[2]).filter(([g])=>{const k=key(g);return !seen.has(k)&&seen.add(k)}).slice(0,3),d=new Date().toLocaleDateString('ko-KR');
+  a.forEach(([g,i,e])=>pp.unshift({g:g.name,i,l:g.lab[i],o:g.o[i],e,ok:g.best===i,d,c:null,w:null}));
+  $('pmsg').textContent=a.length?`${a.length}개 저장. 이 중 EV 기준 통과 ${a.filter(([g,i])=>g.best===i).length}개`:'저장할 픽이 없습니다. 해외배당이 있는 새 경기를 먼저 분석하세요.';savep();
+}
+function closing(){
+  let n=0;pp.forEach(x=>{if(x.w!==null)return;const g=games.find(g=>g.ev&&g.name===x.g&&g.lab[x.i]===x.l);if(g){x.c=g.p[x.i];n++}});
+  const m=pp.filter(x=>x.w===null).length-n;$('pmsg').textContent=`${n}개에 마감배당 반영`+(m?` · ${m}개는 같은 경기·기준점을 찾지 못함`:'');savep();
+}
+function pstat(){
+  const c=pp.filter(x=>x.c!==null&&x.w!==null),f=a=>{if(!a.length)return '없음';const v=a.map(x=>x.c*x.o-1),m=v.reduce((s,x)=>s+x,0)/v.length,sd=v.length>1?Math.sqrt(v.reduce((s,x)=>s+(x-m)**2,0)/(v.length-1)/v.length):0;return `${m>=0?'+':''}${pc(m)}${v.length>1?` (오차 ±${pc(1.96*sd)})`:''}`},w=c.filter(x=>x.w),m=c.length?c.reduce((s,x)=>s+x.c*x.o-1,0)/c.length:0;
+  const T=[`진행 ${Math.min(c.length,100)} / 100 · 저장 ${pp.length}개`,`마감 기준 평균 EV: ${f(c)}`,`EV 기준 통과 픽만: ${f(c.filter(x=>x.ok))}`];
+  if(c.length)T.push(`실제 결과: ${w.length}개 적중 · 수익률 ${pc(w.reduce((s,x)=>s+x.o,0)/c.length-1)}`);
+  T.push(c.length<100?'100개가 차기 전에는 판정하지 않습니다.':m>0?'판정: 마감 기준 평균 이득. 소액 시작 여부를 상의할 단계입니다.':'판정: 마감 기준 평균 손해. 봇을 접으세요.');
+  $('pstat').replaceChildren(...T.map((t,i)=>el(i?'div':'strong',t)));
+  $('plog').replaceChildren(...pp.map((x,i)=>{const c=el('div',null,'card'),r=el('div',null,'row');c.append(el('div',x.g+' → '+x.l),el('div',`${x.d} · 배당 ${x.o.toFixed(2)} · EV ${pc(x.e)} · 마감 EV ${x.c===null?'미입력':pc(x.c*x.o-1)}${x.ok?' · 기준 통과':''}`,'m'));
+    [['적중',true],['실패',false]].forEach(([n,v])=>{const b=el('button',n,x.w===v?'p':'');b.onclick=()=>{x.w=x.w===v?null:v;savep()};r.append(b)});const z=el('button','삭제');z.onclick=()=>{if(confirm('이 픽을 삭제할까요?')){pp.splice(i,1);savep()}};r.append(z);c.append(r);return c}));
+}
+function savep(){try{localStorage.setItem('proto-picks',JSON.stringify(pp))}catch{$('pmsg').textContent='이 브라우저에서는 저장할 수 없습니다.'}pstat()}
+$('psave').onclick=savePicks;$('pclose').onclick=closing;
 function save(){try{localStorage.setItem('proto-log',JSON.stringify(log))}catch{$('msg').textContent='이 브라우저에서는 기록을 저장할 수 없습니다.'}hist()}
 function hist(){
   const d=log.filter(x=>x.w!==null),w=d.filter(x=>x.w),r=d.length?w.reduce((s,x)=>s+x.o,0)/d.length-1:0;
@@ -77,5 +114,5 @@ function hist(){
     [['적중',true],['실패',false]].forEach(([n,v])=>{const b=el('button',n,x.w===v?'p':'');b.onclick=()=>{x.w=x.w===v?null:v;save()};r.append(b)});const z=el('button','삭제');z.onclick=()=>{if(confirm('이 기록을 삭제할까요?')){log.splice(i,1);save()}};r.append(z);c.append(r);return c}));
 }
 $('go').onclick=()=>{const r=parse($('src').value);games=r.ok.map(calc);picks.clear();$('amsg').textContent='';$('msg').textContent=`${r.ok.length}경기 분석 완료`+(r.bad.length?` · 배당을 읽지 못해 제외: ${r.bad.map(g=>g.name).join(', ')}`:'')+(!r.ok.length&&!r.bad.length?' · 팀 이름과 배당을 찾지 못했습니다.':'');list();combo()};
-$('sort').onchange=list;combo();hist();
+$('sort').onchange=list;combo();hist();pstat();
 </script></body></html>
